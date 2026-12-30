@@ -13,6 +13,8 @@ public sealed class ApplicationDbContext(
     DbContextOptions<ApplicationDbContext> options)
     : IdentityDbContext<ApplicationUser, IdentityRole<Guid>, Guid>(options)
 {
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         // Identity's base mappings must be applied before application-specific changes.
@@ -22,6 +24,16 @@ public sealed class ApplicationDbContext(
         {
             entity.Property(user => user.DisplayName).HasMaxLength(80);
             entity.Property(user => user.CreatedAtUtc).IsRequired();
+        });
+
+        builder.Entity<RefreshToken>(entity =>
+        {
+            entity.Property(token => token.TokenHash).HasMaxLength(64);
+            entity.HasIndex(token => token.TokenHash).IsUnique();
+            entity.HasOne(token => token.User)
+                .WithMany()
+                .HasForeignKey(token => token.UserId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

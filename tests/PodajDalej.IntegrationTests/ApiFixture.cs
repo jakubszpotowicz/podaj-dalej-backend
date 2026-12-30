@@ -6,6 +6,7 @@ using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.WebUtilities;
 using Testcontainers.PostgreSql;
 using Xunit;
 
@@ -29,8 +30,13 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
             request => request.ForPort(8025).ForPath("/readyz")))
         .Build();
 
-    public async ValueTask InitializeAsync() =>
+    public async ValueTask InitializeAsync()
+    {
         await Task.WhenAll(_postgres.StartAsync(), _mailpit.StartAsync());
+
+        // Start the API now, so that migrations finish before the tests run in parallel.
+        StartServer();
+    }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
@@ -60,6 +66,27 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
 
     public static Uri FindLink(string html) =>
         new(WebUtility.HtmlDecode(Regex.Match(html, "href=\"([^\"]+)\"").Groups[1].Value));
+
+    /// <summary>Creates an account (password "haslo123") and returns the data from the activation link.</summary>
+    public async Task<(string UserId, string Token)> RegisterAsync(string email, CancellationToken cancellationToken)
+    {
+        var response = await CreateClient().PostAsJsonAsync(
+            "/api/v1/auth/register", new { username = "Test", email, password = "haslo123" }, cancellationToken);
+        response.EnsureSuccessStatusCode();
+
+        var query = QueryHelpers.ParseQuery(FindLink(await GetEmailHtmlAsync(email, cancellationToken)).Query);
+        return (query["userId"].ToString(), query["token"].ToString());
+    }
+
+    /// <summary>Creates an account that can log in.</summary>
+    public async Task<string> CreateActiveUserAsync(string email, CancellationToken cancellationToken)
+    {
+        var (userId, token) = await RegisterAsync(email, cancellationToken);
+        var response = await CreateClient().PostAsJsonAsync(
+            "/api/v1/auth/confirm-email", new { userId, token }, cancellationToken);
+        response.EnsureSuccessStatusCode();
+        return userId;
+    }
 
     public override async ValueTask DisposeAsync()
     {

@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.WebUtilities;
 using Microsoft.Extensions.DependencyInjection;
 using PodajDalej.Infrastructure.Identity;
 using Xunit;
@@ -17,7 +16,7 @@ public sealed class ConfirmEmailTests(ApiFixture api)
     public async Task ConfirmEmail_ActivatesAccount()
     {
         const string email = "aktywny@example.com";
-        var (userId, token) = await RegisterAsync(email);
+        var (userId, token) = await api.RegisterAsync(email, Token);
 
         var response = await api.CreateClient().PostAsJsonAsync(Url, new { userId, token }, Token);
 
@@ -29,8 +28,8 @@ public sealed class ConfirmEmailTests(ApiFixture api)
     public async Task ConfirmEmail_RejectsTokenOfAnotherUser()
     {
         const string email = "ofiara@example.com";
-        var (victimId, _) = await RegisterAsync(email);
-        var (_, attackerToken) = await RegisterAsync("atakujacy@example.com");
+        var (victimId, _) = await api.RegisterAsync(email, Token);
+        var (_, attackerToken) = await api.RegisterAsync("atakujacy@example.com", Token);
 
         var response = await api.CreateClient().PostAsJsonAsync(
             Url, new { userId = victimId, token = attackerToken }, Token);
@@ -53,22 +52,11 @@ public sealed class ConfirmEmailTests(ApiFixture api)
     [Fact]
     public async Task ConfirmEmail_RejectsChangedToken()
     {
-        var (userId, _) = await RegisterAsync("zmieniony@example.com");
+        var (userId, _) = await api.RegisterAsync("zmieniony@example.com", Token);
 
         var response = await api.CreateClient().PostAsJsonAsync(Url, new { userId, token = "a" }, Token);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
-    }
-
-    private async Task<(string UserId, string Token)> RegisterAsync(string email)
-    {
-        var response = await api.CreateClient().PostAsJsonAsync(
-            "/api/v1/auth/register", new { username = "Test", email, password = "haslo123" }, Token);
-        response.EnsureSuccessStatusCode();
-
-        var link = ApiFixture.FindLink(await api.GetEmailHtmlAsync(email, Token));
-        var query = QueryHelpers.ParseQuery(link.Query);
-        return (query["userId"].ToString(), query["token"].ToString());
     }
 
     private async Task<bool> IsConfirmedAsync(string email)

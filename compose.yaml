@@ -37,6 +37,8 @@ services:
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-podajdalej};Username=${POSTGRES_USER:-podajdalej};Password=${POSTGRES_PASSWORD:-local-dev-only-change-me}
       Frontend__BaseUrl: ${FRONTEND_BASE_URL:-http://localhost:5173}
+      # Empty is fine locally: the API then creates a random key on every start.
+      Jwt__Key: ${JWT_KEY:-}
       Email__Host: mailpit
       Email__Port: 1025
       Email__From: no-reply@podaj-dalej.local
