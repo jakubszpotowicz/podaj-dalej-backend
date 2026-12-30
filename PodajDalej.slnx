@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="src/PodajDalej.Domain/PodajDalej.Domain.csproj" />
+  <Project Path="src/PodajDalej.Application/PodajDalej.Application.csproj" />
+  <Project Path="src/PodajDalej.Infrastructure/PodajDalej.Infrastructure.csproj" />
+  <Project Path="src/PodajDalej.Api/PodajDalej.Api.csproj" />
+</Solution>

@@ -1,0 +1,53 @@
+name: podaj-dalej
+
+services:
+  postgres:
+    image: postgis/postgis:18-3.6-alpine
+    container_name: podaj-dalej-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-podajdalej}
+      POSTGRES_USER: ${POSTGRES_USER:-podajdalej}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-only-change-me}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-podajdalej} -d ${POSTGRES_DB:-podajdalej}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  mailpit:
+    image: axllent/mailpit:v1.27.4
+    container_name: podaj-dalej-mailpit
+    ports:
+      - "8025:8025"
+      - "1025:1025"
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: src/PodajDalej.Api/Dockerfile
+    container_name: podaj-dalej-api
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ASPNETCORE_URLS: http://+:8080
+      ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-podajdalej};Username=${POSTGRES_USER:-podajdalej};Password=${POSTGRES_PASSWORD:-local-dev-only-change-me}
+      Email__Host: mailpit
+      Email__Port: 1025
+      Email__From: no-reply@podaj-dalej.local
+      Email__UseSsl: "false"
+    ports:
+      - "5080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
