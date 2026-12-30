@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PodajDalej.Application.Abstractions;
 using PodajDalej.Application.Accounts;
+using PodajDalej.Application.Photos;
 using PodajDalej.Infrastructure.Email;
 using PodajDalej.Infrastructure.Identity;
 using PodajDalej.Infrastructure.Persistence;
@@ -71,6 +72,7 @@ public static class DependencyInjection
         services.Configure<FrontendOptions>(configuration.GetSection("Frontend"));
         services.Configure<PhotoStorageOptions>(configuration.GetSection("PhotoStorage"));
         services.AddSingleton<IPhotoStorage, S3PhotoStorage>();
+        services.AddScoped<IPhotoService, PhotoService>();
         services.AddTransient<IEmailSender, SmtpEmailSender>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<ISessionService, SessionService>();

@@ -1,3 +1,4 @@
+using System.Net;
 using Amazon.Runtime;
 using Amazon.S3;
 using Amazon.S3.Model;
@@ -47,6 +48,19 @@ public sealed class S3PhotoStorage : IPhotoStorage, IDisposable
             ContentType = contentType,
             AutoCloseStream = false // Whoever opened the stream closes it.
         }, cancellationToken);
+    }
+
+    public async Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            await _client.GetObjectMetadataAsync(_settings.Bucket, key, cancellationToken);
+            return true;
+        }
+        catch (AmazonS3Exception exception) when (exception.StatusCode == HttpStatusCode.NotFound)
+        {
+            return false;
+        }
     }
 
     public async Task DeleteAsync(string key, CancellationToken cancellationToken = default) =>

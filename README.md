@@ -80,6 +80,15 @@ Mailpit jest już uruchamiany przez Compose. Panel wiadomości: http://localhost
 
 Backend używa RustFS przez interfejs `IPhotoStorage` (`S3PhotoStorage`). API przy starcie samo tworzy bucket `photos`. RustFS ma dwa adresy: `PhotoStorage:Endpoint` dla API (w Compose `http://rustfs:9000`) i `PhotoStorage:PublicEndpoint` dla przeglądarki (`http://localhost:9000`). Adres jest częścią podpisu, więc linki muszą powstawać dla adresu publicznego.
 
+### Wysyłanie zdjęć i podpięcie do oferty (US-007)
+
+1. Frontend wysyła 1–8 plików w polu `photos` na `POST /api/v1/photos` (formularz `multipart/form-data`, wymagane logowanie) i dostaje listę `{ id, url, thumbnailUrl }`.
+2. Przy publikacji oferty (US-029) frontend podaje listę ID zdjęć.
+3. Publikacja sprawdza, czy jest ich od 1 do `IPhotoService.MaxPhotosPerOffer` i czy `IPhotoService.ExistsAsync(idWłaściciela, idZdjęcia)` zwraca `true`. ID zdjęć zapisuje w tabeli zdjęć oferty.
+4. Przy pokazywaniu oferty linki tworzy `IPhotoService.CreateLinks(idWłaściciela, idZdjęcia)`. Wolno to zrobić **dopiero po sprawdzeniu, że użytkownik może widzieć ofertę**. Linków nie zapisujemy w bazie, bo działają 5 minut.
+
+ID zalogowanego użytkownika zwraca `ClaimsPrincipal.GetUserId()`.
+
 ### Wynik testu koncepcji (US-006, ADR-016)
 
 Data: 30.12.2026, obraz `rustfs/rustfs:1.0.7`, klient `AWSSDK.S3` 4.1.100.3. Testy: `tests/PodajDalej.IntegrationTests/Photos/S3PhotoStorageTests.cs`.
