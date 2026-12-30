@@ -15,13 +15,30 @@ public static class AuthEndpoints
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
             .ProducesValidationProblem(StatusCodes.Status409Conflict)
-            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable)
+            .WithExample(new { username = "Gracz", email = "gracz@example.com", password = "przykladowe-haslo" })
+            .WithExample(new
+            {
+                title = "Popraw błędy w formularzu.",
+                status = 400,
+                errors = new { password = new[] { "Hasło musi mieć od 8 do 128 znaków." } }
+            }, StatusCodes.Status400BadRequest)
+            .WithExample(new
+            {
+                title = "Konto z tym adresem e-mail już istnieje.",
+                status = 409,
+                errors = new { email = new[] { "Konto z tym adresem e-mail już istnieje." } }
+            }, StatusCodes.Status409Conflict)
+            .WithExample(new { title = "Nie udało się wysłać wiadomości aktywacyjnej. Spróbuj ponownie później.", status = 503 }, StatusCodes.Status503ServiceUnavailable);
 
         group.MapPost("/confirm-email", ConfirmEmailAsync)
             .WithName("ConfirmEmail")
             .WithSummary("Aktywuje konto na podstawie danych z linku aktywacyjnego.")
+            .WithDescription("userId i token pochodzą z adresu linku wysłanego e-mailem. Link jest ważny 24 godziny.")
             .Produces(StatusCodes.Status204NoContent)
-            .ProducesProblem(StatusCodes.Status400BadRequest);
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .WithExample(new { userId = "3f2b1c9e-5d4a-4c1b-9a57-0c1d2e3f4a5b", token = "token-z-linku" })
+            .WithExample(new { title = "Link aktywacyjny jest nieprawidłowy lub wygasł.", status = 400 }, StatusCodes.Status400BadRequest);
     }
 
     private static async Task<IResult> ConfirmEmailAsync(
