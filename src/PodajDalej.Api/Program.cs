@@ -24,7 +24,7 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
 });
 builder.Services.AddValidation();
 builder.Services.AddHealthChecks();
-builder.Services.AddInfrastructure(builder.Configuration);
+builder.Services.AddInfrastructure(builder.Configuration, builder.Environment.IsDevelopment());
 
 var app = builder.Build();
 
@@ -33,7 +33,11 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+app.UseAuthentication(); // Who is it? Reads the access token.
+app.UseAuthorization();  // Are they allowed in? Checks RequireAuthorization().
+
 app.MapAuthEndpoints();
+app.MapSessionEndpoints();
 app.MapHealthChecks("/health");
 app.MapGet("/", () => Results.Ok(new
 {
