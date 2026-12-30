@@ -8,6 +8,7 @@ using PodajDalej.Application.Accounts;
 using PodajDalej.Infrastructure.Email;
 using PodajDalej.Infrastructure.Identity;
 using PodajDalej.Infrastructure.Persistence;
+using PodajDalej.Infrastructure.Photos;
 
 namespace PodajDalej.Infrastructure;
 
@@ -68,6 +69,8 @@ public static class DependencyInjection
 
         services.Configure<EmailOptions>(configuration.GetSection("Email"));
         services.Configure<FrontendOptions>(configuration.GetSection("Frontend"));
+        services.Configure<PhotoStorageOptions>(configuration.GetSection("PhotoStorage"));
+        services.AddSingleton<IPhotoStorage, S3PhotoStorage>();
         services.AddTransient<IEmailSender, SmtpEmailSender>();
         services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<ISessionService, SessionService>();

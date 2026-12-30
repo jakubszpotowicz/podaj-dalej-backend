@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using PodajDalej.Api.Auth;
+using PodajDalej.Application.Abstractions;
 using PodajDalej.Infrastructure;
 using PodajDalej.Infrastructure.Persistence;
 
@@ -53,6 +54,8 @@ await using (var scope = app.Services.CreateAsyncScope())
     var dbContext = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
     await dbContext.Database.MigrateAsync();
 }
+
+await app.Services.GetRequiredService<IPhotoStorage>().EnsureReadyAsync();
 
 app.Run();
 

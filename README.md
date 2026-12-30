@@ -24,7 +24,7 @@ Zależności są skierowane do środka: `Api -> Application + Infrastructure`, `
 **Krok 1 — utwórz bazę i Mailpit:**
 
 ```bash
-docker compose up -d postgres mailpit
+docker compose up -d postgres mailpit rustfs
 ```
 
 **Krok 2 — migracje.** Pierwsza migracja (`InitialIdentitySchema`) jest już w repozytorium, API zastosuje ją samo przy starcie. Nową migrację po zmianie modelu dodasz tak:
@@ -55,6 +55,7 @@ API przy starcie wykonuje `Database.MigrateAsync()`, więc zastosuje zapisane mi
 | Mailpit UI | http://localhost:8025 |
 | Mailpit SMTP | localhost:1025 |
 | PostgreSQL | localhost:5432 |
+| RustFS (API S3) | http://localhost:9000 |
 
 Z poziomu kontenera API SMTP ma host `mailpit`, a PostgreSQL host `postgres`.
 
@@ -74,6 +75,25 @@ To jest warstwa trwałości i konfiguracja Identity, a nie gotowa implementacja 
 ## Mailpit
 
 Mailpit jest już uruchamiany przez Compose. Panel wiadomości: http://localhost:8025. SMTP w sieci Compose: `mailpit:1025` (bez TLS, bez uwierzytelnienia — wyłącznie lokalnie). W warstwie Application znajduje się `IEmailSender`; implementacja SMTP może zostać dodana przez Michała w zadaniu rejestracji / powiadomień.
+
+## Zdjęcia: RustFS
+
+Backend używa RustFS przez interfejs `IPhotoStorage` (`S3PhotoStorage`). API przy starcie samo tworzy bucket `photos`. RustFS ma dwa adresy: `PhotoStorage:Endpoint` dla API (w Compose `http://rustfs:9000`) i `PhotoStorage:PublicEndpoint` dla przeglądarki (`http://localhost:9000`). Adres jest częścią podpisu, więc linki muszą powstawać dla adresu publicznego.
+
+### Wynik testu koncepcji (US-006, ADR-016)
+
+Data: 30.12.2026, obraz `rustfs/rustfs:1.0.7`, klient `AWSSDK.S3` 4.1.100.3. Testy: `tests/PodajDalej.IntegrationTests/Photos/S3PhotoStorageTests.cs`.
+
+| Sprawdzenie | Wynik |
+|---|---|
+| Utworzenie bucketu | działa |
+| Upload JPEG, PNG i WebP, pobrany plik jest identyczny | działa |
+| Podpisany URL, domyślnie ważny 5 minut; po terminie 403 | działa |
+| Pobranie bez podpisu albo z podpisem innego zdjęcia | odrzucone, 403 |
+| Usunięcie pliku | działa, potem 404 |
+| Pliki po odtworzeniu kontenera z tym samym wolumenem | zostają |
+| Brak nowych URL-i dla ukrytych ofert | do sprawdzenia w US-007, bo oferty jeszcze nie istnieją |
+| Uruchomienie testów w CI | do sprawdzenia w US-008 |
 
 ## Ważne zasady
 

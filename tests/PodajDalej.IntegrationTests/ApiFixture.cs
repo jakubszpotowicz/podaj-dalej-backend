@@ -15,7 +15,7 @@ using Xunit;
 namespace PodajDalej.IntegrationTests;
 
 /// <summary>
-/// Runs the whole API in memory, with a real PostgreSQL and Mailpit in Docker.
+/// Runs the whole API in memory, with a real PostgreSQL, Mailpit and RustFS in Docker.
 /// Shared by all tests, so the containers start only once.
 /// </summary>
 public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
@@ -30,9 +30,11 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
             request => request.ForPort(8025).ForPath("/readyz")))
         .Build();
 
+    private readonly IContainer _rustfs = RustFsContainer.Create();
+
     public async ValueTask InitializeAsync()
     {
-        await Task.WhenAll(_postgres.StartAsync(), _mailpit.StartAsync());
+        await Task.WhenAll(_postgres.StartAsync(), _mailpit.StartAsync(), _rustfs.StartAsync());
 
         // Start the API now, so that migrations finish before the tests run in parallel.
         StartServer();
@@ -44,6 +46,8 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("ConnectionStrings:DefaultConnection", _postgres.GetConnectionString());
         builder.UseSetting("Email:Host", _mailpit.Hostname);
         builder.UseSetting("Email:Port", _mailpit.GetMappedPublicPort(1025).ToString());
+        builder.UseSetting("PhotoStorage:Endpoint", RustFsContainer.GetAddress(_rustfs));
+        builder.UseSetting("PhotoStorage:PublicEndpoint", RustFsContainer.GetAddress(_rustfs));
         builder.UseSetting("Frontend:BaseUrl", "http://frontend.test");
     }
 
@@ -93,5 +97,6 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
         await base.DisposeAsync();
         await _postgres.DisposeAsync();
         await _mailpit.DisposeAsync();
+        await _rustfs.DisposeAsync();
     }
 }
