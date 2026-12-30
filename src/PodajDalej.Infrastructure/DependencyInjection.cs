@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using PodajDalej.Application.Abstractions;
+using PodajDalej.Infrastructure.Email;
 using PodajDalej.Infrastructure.Identity;
 using PodajDalej.Infrastructure.Persistence;
 
@@ -47,6 +49,9 @@ public static class DependencyInjection
         .AddEntityFrameworkStores<ApplicationDbContext>()
         .AddSignInManager()
         .AddDefaultTokenProviders();
+
+        services.Configure<EmailOptions>(configuration.GetSection("Email"));
+        services.AddTransient<IEmailSender, SmtpEmailSender>();
 
         return services;
     }
