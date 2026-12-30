@@ -70,11 +70,11 @@ Wstępna konfiguracja Identity odzwierciedla ustalone wymagania projektu:
 - hasło minimum 8 znaków,
 - blokada po 5 nieudanych próbach na 15 minut.
 
-To jest warstwa trwałości i konfiguracja Identity, a nie gotowa implementacja całego logowania. Endpointy rejestracji, potwierdzania adresu, JWT, rotacji refresh tokenów i resetu hasła powinny zostać zaimplementowane w ramach US-001, US-002 i US-004.
+Endpointy kont są pod `/api/v1/auth` (US-001, US-002, US-004): rejestracja, potwierdzenie adresu, logowanie, odświeżanie sesji, wylogowanie i reset hasła. Token dostępu (JWT) jest ważny 15 minut, a token odświeżania 14 dni i leży w ciasteczku. Linki z e-maili są ważne 24 godziny. Endpoint tylko dla zalogowanych oznacza się `.RequireAuthorization()`.
 
 ## Mailpit
 
-Mailpit jest już uruchamiany przez Compose. Panel wiadomości: http://localhost:8025. SMTP w sieci Compose: `mailpit:1025` (bez TLS, bez uwierzytelnienia — wyłącznie lokalnie). W warstwie Application znajduje się `IEmailSender`; implementacja SMTP może zostać dodana przez Michała w zadaniu rejestracji / powiadomień.
+Mailpit jest już uruchamiany przez Compose. Panel wiadomości: http://localhost:8025. SMTP w sieci Compose: `mailpit:1025` (bez TLS, bez uwierzytelnienia — wyłącznie lokalnie). W warstwie Application znajduje się `IEmailSender`, a jego implementacja SMTP to `SmtpEmailSender` w Infrastructure.
 
 ## Zdjęcia: RustFS
 
@@ -116,7 +116,9 @@ Data: 30.12.2026, obraz `rustfs/rustfs:1.0.7`, klient `AWSSDK.S3` 4.1.100.3. Tes
 
 Przygotowane: solution i cztery projekty, kierunek referencji, API host, health endpoint, PostgreSQL/PostGIS, Mailpit, konfiguracja Npgsql/EF Core, kontekst Identity z kluczem `Guid`, polityka Identity, fabryka design-time do migracji, interfejs e-mail.
 
-Do zrobienia w kolejnych historyjkach: dodać encje domenowe i ich konfiguracje; implementację SMTP `IEmailSender`; endpointy rejestracji/logowania/resetu; JWT/refresh tokeny; testy jednostkowe i integracyjne; RustFS i frontend w Compose.
+Zrobione w kolejnych historyjkach: konta i sesje, wysyłka e-maili, RustFS i zdjęcia, testy jednostkowe i integracyjne.
+
+Do zrobienia: encje domenowe i ich konfiguracje, wspólne zasady API (CORS, rate limiting, Scalar), logi Serilog, frontend w Compose.
 
 ## Powiązane repozytoria
 
