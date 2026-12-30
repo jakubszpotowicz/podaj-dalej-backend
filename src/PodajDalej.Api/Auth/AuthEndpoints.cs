@@ -39,6 +39,64 @@ public static class AuthEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .WithExample(new { userId = "3f2b1c9e-5d4a-4c1b-9a57-0c1d2e3f4a5b", token = "token-z-linku" })
             .WithExample(new { title = "Link aktywacyjny jest nieprawidłowy lub wygasł.", status = 400 }, StatusCodes.Status400BadRequest);
+
+        group.MapPost("/forgot-password", ForgotPasswordAsync)
+            .WithName("ForgotPassword")
+            .WithSummary("Wysyła e-mail z linkiem do ustawienia nowego hasła.")
+            .WithDescription("Odpowiedź jest zawsze taka sama, żeby nie zdradzać, czy konto istnieje.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .WithExample(new { email = "gracz@example.com" })
+            .WithExample(new
+            {
+                title = "Popraw błędy w formularzu.",
+                status = 400,
+                errors = new { email = new[] { "Podaj poprawny adres e-mail." } }
+            }, StatusCodes.Status400BadRequest);
+
+        group.MapPost("/reset-password", ResetPasswordAsync)
+            .WithName("ResetPassword")
+            .WithSummary("Ustawia nowe hasło na podstawie danych z linku.")
+            .WithDescription("userId i token pochodzą z adresu linku. Link działa raz i jest ważny 24 godziny. "
+                + "Zmiana hasła wylogowuje ze wszystkich urządzeń. Błąd pola password oznacza złe hasło, "
+                + "a błąd bez pól oznacza zły link.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .WithExample(new
+            {
+                userId = "3f2b1c9e-5d4a-4c1b-9a57-0c1d2e3f4a5b",
+                token = "token-z-linku",
+                password = "nowe-przykladowe-haslo"
+            })
+            .WithExample(new
+            {
+                title = "Link do zmiany hasła jest nieprawidłowy lub wygasł.",
+                status = 400
+            }, StatusCodes.Status400BadRequest);
+    }
+
+    private static async Task<IResult> ForgotPasswordAsync(
+        ForgotPasswordRequest request,
+        IAccountService accountService,
+        CancellationToken cancellationToken)
+    {
+        await accountService.SendPasswordResetAsync(request.Email, cancellationToken);
+        return Results.NoContent();
+    }
+
+    private static async Task<IResult> ResetPasswordAsync(
+        ResetPasswordRequest request,
+        IAccountService accountService,
+        CancellationToken cancellationToken)
+    {
+        var changed = await accountService.ResetPasswordAsync(
+            request.UserId, request.Token, request.Password, cancellationToken);
+
+        return changed
+            ? Results.NoContent()
+            : Results.Problem(
+                title: "Link do zmiany hasła jest nieprawidłowy lub wygasł.",
+                statusCode: StatusCodes.Status400BadRequest);
     }
 
     private static async Task<IResult> ConfirmEmailAsync(

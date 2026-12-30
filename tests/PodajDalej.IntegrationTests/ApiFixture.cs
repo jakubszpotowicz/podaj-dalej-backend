@@ -59,7 +59,7 @@ public sealed class ApiFixture : WebApplicationFactory<Program>, IAsyncLifetime
             BaseAddress = new Uri($"http://{_mailpit.Hostname}:{_mailpit.GetMappedPublicPort(8025)}")
         };
 
-        var list = await mailpit.GetFromJsonAsync<JsonElement>("/api/v1/messages", cancellationToken);
+        var list = await mailpit.GetFromJsonAsync<JsonElement>("/api/v1/messages?limit=500", cancellationToken);
         var id = list.GetProperty("messages").EnumerateArray()
             .First(message => message.GetProperty("To")[0].GetProperty("Address").GetString() == recipient)
             .GetProperty("ID").GetString();
