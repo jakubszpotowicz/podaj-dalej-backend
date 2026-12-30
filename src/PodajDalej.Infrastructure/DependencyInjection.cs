@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using PodajDalej.Application.Abstractions;
+using PodajDalej.Application.Accounts;
 using PodajDalej.Infrastructure.Email;
 using PodajDalej.Infrastructure.Identity;
 using PodajDalej.Infrastructure.Persistence;
@@ -33,6 +34,8 @@ public static class DependencyInjection
         services.AddIdentityCore<ApplicationUser>(options =>
         {
             options.User.RequireUniqueEmail = true;
+            // The user name is the email, so allow every character valid in an email address.
+            options.User.AllowedUserNameCharacters = "";
             options.SignIn.RequireConfirmedEmail = true;
 
             options.Password.RequiredLength = 8;
@@ -50,8 +53,14 @@ public static class DependencyInjection
         .AddSignInManager()
         .AddDefaultTokenProviders();
 
+        // How long links from emails work.
+        services.Configure<DataProtectionTokenProviderOptions>(options =>
+            options.TokenLifespan = TimeSpan.FromHours(24));
+
         services.Configure<EmailOptions>(configuration.GetSection("Email"));
+        services.Configure<FrontendOptions>(configuration.GetSection("Frontend"));
         services.AddTransient<IEmailSender, SmtpEmailSender>();
+        services.AddScoped<IAccountService, AccountService>();
 
         return services;
     }
