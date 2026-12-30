@@ -3,4 +3,5 @@
   <Project Path="src/PodajDalej.Application/PodajDalej.Application.csproj" />
   <Project Path="src/PodajDalej.Infrastructure/PodajDalej.Infrastructure.csproj" />
   <Project Path="src/PodajDalej.Api/PodajDalej.Api.csproj" />
+  <Project Path="tests/PodajDalej.IntegrationTests/PodajDalej.IntegrationTests.csproj" />
 </Solution>

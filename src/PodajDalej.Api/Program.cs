@@ -1,10 +1,28 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using PodajDalej.Api.Auth;
 using PodajDalej.Infrastructure;
 using PodajDalej.Infrastructure.Persistence;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddOpenApi();
+builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context =>
+{
+    // The frontend matches errors to form fields by camelCase names ("email", not "Email").
+    if (context.ProblemDetails is HttpValidationProblemDetails validation)
+    {
+        validation.Errors = validation.Errors.ToDictionary(
+            error => JsonNamingPolicy.CamelCase.ConvertName(error.Key),
+            error => error.Value);
+
+        if (validation.Status == StatusCodes.Status400BadRequest)
+        {
+            validation.Title = "Popraw błędy w formularzu.";
+        }
+    }
+});
+builder.Services.AddValidation();
 builder.Services.AddHealthChecks();
 builder.Services.AddInfrastructure(builder.Configuration);
 
@@ -15,6 +33,7 @@ if (app.Environment.IsDevelopment())
     app.MapOpenApi();
 }
 
+app.MapAuthEndpoints();
 app.MapHealthChecks("/health");
 app.MapGet("/", () => Results.Ok(new
 {

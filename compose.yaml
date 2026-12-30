@@ -36,10 +36,14 @@ services:
       ASPNETCORE_ENVIRONMENT: Development
       ASPNETCORE_URLS: http://+:8080
       ConnectionStrings__DefaultConnection: Host=postgres;Port=5432;Database=${POSTGRES_DB:-podajdalej};Username=${POSTGRES_USER:-podajdalej};Password=${POSTGRES_PASSWORD:-local-dev-only-change-me}
+      Frontend__BaseUrl: ${FRONTEND_BASE_URL:-http://localhost:5173}
       Email__Host: mailpit
       Email__Port: 1025
       Email__From: no-reply@podaj-dalej.local
       Email__UseSsl: "false"
+    volumes:
+      # Keys that protect links in emails. Without this, old links stop working after a rebuild.
+      - api_keys:/root/.aspnet/DataProtection-Keys
     ports:
       - "5080:8080"
     depends_on:
@@ -50,4 +54,5 @@ services:
     restart: unless-stopped
 
 volumes:
+  api_keys:
   postgres_data:
