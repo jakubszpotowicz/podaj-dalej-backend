@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using PodajDalej.Api.Auth;
+using PodajDalej.Api.Photos;
 using PodajDalej.Application.Abstractions;
 using PodajDalej.Infrastructure;
 using PodajDalej.Infrastructure.Persistence;
@@ -39,6 +40,7 @@ app.UseAuthorization();  // Are they allowed in? Checks RequireAuthorization().
 
 app.MapAuthEndpoints();
 app.MapSessionEndpoints();
+app.MapPhotoEndpoints();
 app.MapHealthChecks("/health");
 app.MapGet("/", () => Results.Ok(new
 {

@@ -10,6 +10,8 @@ public interface IPhotoStorage
 
     Task SaveAsync(string key, Stream content, string contentType, CancellationToken cancellationToken = default);
 
+    Task<bool> ExistsAsync(string key, CancellationToken cancellationToken = default);
+
     Task DeleteAsync(string key, CancellationToken cancellationToken = default);
 
     /// <summary>
